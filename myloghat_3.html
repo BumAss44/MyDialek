@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyLoghat — Penterjemah Dialek</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg: #16211D;
+    --panel: #1E2C25;
+    --panel-2: #24352C;
+    --line: rgba(242,236,221,0.12);
+    --line-strong: rgba(242,236,221,0.22);
+    --parchment: #F2ECDD;
+    --muted: #9BAA9E;
+    --gold: #E3B341;
+    --gold-dim: #B98F2C;
+    --coral: #C1502E;
+    --coral-dim: rgba(193,80,46,0.18);
+    --good: #6FA96F;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--parchment);
+    font-family:'Work Sans', sans-serif;
+    line-height:1.5;
+    min-height:100vh;
+    padding:48px 20px 80px;
+  }
+  .wrap{max-width:820px;margin:0 auto;}
+
+  header{margin-bottom:36px;}
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--gold-dim);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none;}
+  .dot.ok{background:var(--good);}
+  .dot.err{background:var(--coral);}
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:40px;
+    margin:0 0 8px;
+    letter-spacing:-0.01em;
+  }
+  header p{color:var(--muted); margin:0; font-size:15px; max-width:52ch;}
+
+  .stamps{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin:28px 0 32px;
+  }
+  .stamp{
+    position:relative;
+    background:var(--panel);
+    border:1px dashed var(--line-strong);
+    border-radius:6px;
+    padding:10px 14px;
+    cursor:pointer;
+    text-align:left;
+    font-family:'Work Sans', sans-serif;
+    color:var(--parchment);
+    transition:border-color .15s ease, background .15s ease;
+    min-width:118px;
+  }
+  .stamp:hover{border-color:var(--gold-dim);}
+  .stamp.active{
+    background:var(--panel-2);
+    border:1px solid var(--gold);
+  }
+  .stamp .name{display:block; font-size:13px; font-weight:500;}
+  .stamp .sample{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+    margin-top:3px;
+  }
+  .stamp.active .sample{color:var(--gold-dim);}
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px;
+    margin-bottom:20px;
+  }
+
+  .direction-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:16px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:16px;
+    letter-spacing:.04em;
+  }
+  .direction-row .side{color:var(--parchment); font-weight:500;}
+  .swap-btn{
+    width:32px;height:32px;
+    border-radius:50%;
+    border:1px solid var(--line-strong);
+    background:var(--panel-2);
+    color:var(--parchment);
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-size:15px;
+    transition:transform .15s ease, border-color .15s ease;
+  }
+  .swap-btn:hover{border-color:var(--gold);}
+  .swap-btn.spin{transform:rotate(180deg);}
+
+  textarea{
+    width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    color:var(--parchment);
+    font-family:'Work Sans', sans-serif;
+    font-size:15px;
+    padding:14px 16px;
+    resize:vertical;
+    min-height:88px;
+  }
+  textarea:focus, input:focus, select:focus{
+    outline:none;
+    border-color:var(--gold-dim);
+  }
+
+  .actions{display:flex; justify-content:flex-end; gap:10px; margin-top:12px;}
+  button.primary{
+    background:var(--gold);
+    color:#1B1405;
+    border:none;
+    border-radius:8px;
+    padding:11px 20px;
+    font-family:'Work Sans', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    transition:opacity .15s ease;
+  }
+  button.primary:hover{opacity:.9;}
+  button.primary:disabled{opacity:.45; cursor:default;}
+  button.ghost{
+    background:transparent;
+    color:var(--muted);
+    border:1px solid var(--line-strong);
+    border-radius:8px;
+    padding:10px 16px;
+    font-family:'Work Sans', sans-serif;
+    font-size:13px;
+    cursor:pointer;
+  }
+  button.ghost:hover{color:var(--parchment); border-color:var(--gold-dim);}
+
+  .output{
+    margin-top:6px;
+    min-height:88px;
+    padding:14px 16px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    font-size:16px;
+    line-height:1.7;
+  }
+  .output.empty{color:var(--muted); font-style:italic; font-size:14px;}
+  .matched{
+    background:rgba(227,179,65,0.16);
+    border-bottom:1.5px solid var(--gold-dim);
+    border-radius:3px;
+    padding:0 2px;
+  }
+  .unmatched{
+    border-bottom:1.5px dotted var(--coral);
+    cursor:pointer;
+    padding:0 1px;
+  }
+  .legend{
+    display:flex; gap:18px; margin-top:12px;
+    font-size:12px; color:var(--muted);
+  }
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .legend i{width:10px;height:10px;border-radius:2px;display:inline-block;}
+  .legend .m i{background:rgba(227,179,65,0.5); border-bottom:2px solid var(--gold-dim);}
+  .legend .u i{border:1.5px dotted var(--coral);}
+
+  .card h2{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:18px;
+    margin:0 0 4px;
+  }
+  .card .desc{color:var(--muted); font-size:13px; margin:0 0 16px;}
+
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:6px;
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing:.03em;
+  }
+  input[type=text]{
+    width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:8px;
+    color:var(--parchment);
+    font-family:'Work Sans', sans-serif;
+    font-size:14px;
+    padding:10px 12px;
+  }
+
+  .toast{
+    position:fixed;
+    bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--panel-2);
+    border:1px solid var(--line-strong);
+    color:var(--parchment);
+    padding:11px 20px;
+    border-radius:10px;
+    font-size:13px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-6px);}
+  .toast.err{border-color:var(--coral);}
+
+  .config-note{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.7;
+    border-top:1px solid var(--line);
+    margin-top:36px;
+    padding-top:18px;
+  }
+  .config-note code{color:var(--gold-dim);}
+
+  @media (max-width:520px){
+    h1{font-size:32px;}
+    .form-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow"><span class="dot" id="statusDot"></span><span id="statusText">Menyambung ke Supabase…</span></div>
+    <h1>MyLoghat</h1>
+    <p>Penterjemah dialek Melayu, disokong oleh buku frasa Supabase anda. Pilih loghat, taip ayat, biar ia padankan.</p>
+  </header>
+
+  <div class="stamps" id="stampRow"></div>
+
+  <div class="card">
+    <div class="direction-row">
+      <span class="side" id="fromLabel">Bahasa Melayu</span>
+      <button class="swap-btn" id="swapBtn" title="Tukar arah">⇄</button>
+      <span class="side" id="toLabel">Kelantan</span>
+    </div>
+
+    <textarea id="inputText" placeholder="Taip ayat di sini…"></textarea>
+
+    <div class="actions">
+      <button class="ghost" id="clearBtn">Kosongkan</button>
+      <button class="primary" id="translateBtn">Terjemah</button>
+    </div>
+
+    <div class="output empty" id="outputBox">Hasil terjemahan akan muncul di sini.</div>
+    <div class="legend">
+      <span class="m"><i></i>Ada dalam buku frasa</span>
+      <span class="u"><i></i>Tiada padanan — klik untuk sumbang</span>
+    </div>
+  </div>
+
+  <div class="card" id="contributeCard">
+    <h2>Sumbang perkataan</h2>
+    <p class="desc">Perkataan tiada padanan? Tambah terus ke buku frasa Supabase.</p>
+    <div class="form-grid">
+      <div class="field">
+        <label>Bahasa Melayu standard</label>
+        <input type="text" id="cStandard" placeholder="contohnya: pergi">
+      </div>
+      <div class="field">
+        <label id="cDialectLabel">Loghat Kelantan</label>
+        <input type="text" id="cTranslation" placeholder="contohnya: gi">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="contributeBtn">Simpan ke buku frasa</button>
+    </div>
+  </div>
+
+  <div class="config-note">
+    Konfigurasi Supabase ditetapkan dalam kod sumber fail ini — kemas kini <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code> dan nama jadual/lajur dalam blok <code>CONFIG</code> di bahagian atas skrip. Jadual dijangka mempunyai lajur <code>standard</code>, <code>dialect</code>, <code>translation</code> — ubah suai mengikut skema sebenar anda.
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG — edit these to match your Supabase project + schema
+   ============================================================ */
+const CONFIG = {
+  supabaseUrl: 'https://ecqqmjpzewzkheylhyrs.supabase.co',
+  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjcXFtanB6ZXd6a2hleWxoeXJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMDc4NTgsImV4cCI6MjA5Nzg4Mzg1OH0.So-4gCc1VLruE9-AZL4Vn4F_OPAqeOB1ooszNJ5hdWU',
+  table: 'phrases',
+  columns: {
+    standard: 'standard',       // Bahasa Melayu standard text
+    dialect: 'dialect',         // dialect key, matches DIALECTS[].key below
+    translation: 'translation'  // dialect text
+  }
+};
+
+/* Expected table shape if you need to create it:
+   create table phrases (
+     id bigserial primary key,
+     standard text not null,
+     dialect text not null,
+     translation text not null,
+     created_at timestamptz default now()
+   );
+*/
+
+const DIALECTS = [
+  { key: 'kelantan',         name: 'Kelantan',         sample: 'guano khabar?' },
+  { key: 'terengganu',       name: 'Terengganu',       sample: 'mano nok pi?' },
+  { key: 'kedah',            name: 'Kedah',            sample: 'hang buat pa?' },
+  { key: 'perlis',           name: 'Perlis',           sample: 'hang nak gi mano?' },
+  { key: 'perak',            name: 'Perak',            sample: 'apo cito?' },
+  { key: 'negeri_sembilan',  name: 'Negeri Sembilan',  sample: 'apo polah?' },
+  { key: 'sabah',            name: 'Sabah',            sample: 'boleh bah!' },
+  { key: 'sarawak',          name: 'Sarawak',          sample: 'kacau ko idak?' }
+];
+
+let sb = null;
+let currentDialect = DIALECTS[0].key;
+let direction = 'toDialect'; // 'toDialect' | 'toStandard'
+let phraseCache = {}; // dialectKey -> [{standard, translation}], sorted longest-first by word count
+let unmatchedWord = null;
+
+const $ = (id) => document.getElementById(id);
+
+function setStatus(state, text) {
+  const dot = $('statusDot');
+  dot.className = 'dot' + (state ? ' ' + state : '');
+  $('statusText').textContent = text;
+}
+
+function showToast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  setTimeout(() => { t.className = 'toast'; }, 2400);
+}
+
+async function initSupabase() {
+  if (CONFIG.supabaseUrl.startsWith('YOUR_') || CONFIG.supabaseAnonKey.startsWith('YOUR_')) {
+    setStatus('err', 'Belum dikonfigurasi — isi CONFIG dalam kod sumber');
+    return false;
+  }
+  try {
+    sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey);
+    const { error } = await sb.from(CONFIG.table).select(CONFIG.columns.standard).limit(1);
+    if (error) throw error;
+    setStatus('ok', 'Bersambung ke Supabase');
+    return true;
+  } catch (err) {
+    setStatus('err', 'Gagal sambung: ' + (err.message || 'ralat tidak diketahui'));
+    return false;
+  }
+}
+
+async function loadPhrases(dialectKey) {
+  if (phraseCache[dialectKey]) return phraseCache[dialectKey];
+  if (!sb) return [];
+  const c = CONFIG.columns;
+  const { data, error } = await sb
+    .from(CONFIG.table)
+    .select(`${c.standard}, ${c.translation}`)
+    .eq(c.dialect, dialectKey);
+  if (error) {
+    showToast('Ralat memuatkan buku frasa: ' + error.message, true);
+    return [];
+  }
+  const rows = (data || []).map(r => ({
+    standard: (r[c.standard] || '').trim(),
+    translation: (r[c.translation] || '').trim()
+  })).filter(r => r.standard && r.translation);
+  rows.sort((a, b) => b.standard.split(/\s+/).length - a.standard.split(/\s+/).length);
+  phraseCache[dialectKey] = rows;
+  return rows;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function tokenize(text) {
+  return text.match(/[\p{L}\p{N}']+|[^\p{L}\p{N}']+/gu) || [];
+}
+
+async function translate() {
+  const raw = $('inputText').value.trim();
+  const box = $('outputBox');
+  if (!raw) {
+    box.className = 'output empty';
+    box.textContent = 'Taip sesuatu dahulu.';
+    return;
+  }
+  $('translateBtn').disabled = true;
+  const phrases = await loadPhrases(currentDialect);
+  $('translateBtn').disabled = false;
+
+  const fromKey = direction === 'toDialect' ? 'standard' : 'translation';
+  const toKey = direction === 'toDialect' ? 'translation' : 'standard';
+
+  let remaining = raw;
+  let html = '';
+
+  const sorted = [...phrases].sort((a, b) => b[fromKey].split(/\s+/).length - a[fromKey].split(/\s+/).length);
+
+  while (remaining.length > 0) {
+    let matched = false;
+    for (const p of sorted) {
+      const src = p[fromKey];
+      if (!src) continue;
+      const re = new RegExp('^(' + src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')\\b', 'i');
+      const m = remaining.match(re);
+      if (m) {
+        html += `<span class="matched">${escapeHtml(p[toKey])}</span>`;
+        remaining = remaining.slice(m[0].length);
+        matched = true;
+        break;
+      }
+    }
+    if (matched) continue;
+
+    const tokenMatch = remaining.match(/^[\p{L}\p{N}']+/u);
+    if (tokenMatch) {
+      const word = tokenMatch[0];
+      html += `<span class="unmatched" data-word="${escapeHtml(word)}">${escapeHtml(word)}</span>`;
+      remaining = remaining.slice(word.length);
+    } else {
+      const sepMatch = remaining.match(/^[^\p{L}\p{N}']+/u) || [remaining[0]];
+      html += escapeHtml(sepMatch[0]);
+      remaining = remaining.slice(sepMatch[0].length);
+    }
+  }
+
+  box.className = 'output';
+  box.innerHTML = html;
+
+  box.querySelectorAll('.unmatched').forEach(el => {
+    el.addEventListener('click', () => {
+      const word = el.getAttribute('data-word');
+      if (direction === 'toDialect') {
+        $('cStandard').value = word;
+        $('cTranslation').value = '';
+        $('cTranslation').focus();
+      } else {
+        $('cTranslation').value = word;
+        $('cStandard').value = '';
+        $('cStandard').focus();
+      }
+      $('contributeCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+}
+
+async function contribute() {
+  const standard = $('cStandard').value.trim();
+  const translation = $('cTranslation').value.trim();
+  if (!standard || !translation) {
+    showToast('Isi kedua-dua ruangan dahulu', true);
+    return;
+  }
+  if (!sb) {
+    showToast('Supabase belum disambung', true);
+    return;
+  }
+  const c = CONFIG.columns;
+  const payload = {};
+  payload[c.standard] = standard;
+  payload[c.dialect] = currentDialect;
+  payload[c.translation] = translation;
+
+  $('contributeBtn').disabled = true;
+  const { error } = await sb.from(CONFIG.table).insert(payload);
+  $('contributeBtn').disabled = false;
+
+  if (error) {
+    showToast('Gagal simpan: ' + error.message, true);
+    return;
+  }
+  delete phraseCache[currentDialect];
+  $('cStandard').value = '';
+  $('cTranslation').value = '';
+  showToast('Disimpan ke buku frasa');
+  if ($('inputText').value.trim()) translate();
+}
+
+function renderStamps() {
+  const row = $('stampRow');
+  row.innerHTML = '';
+  DIALECTS.forEach(d => {
+    const btn = document.createElement('button');
+    btn.className = 'stamp' + (d.key === currentDialect ? ' active' : '');
+    btn.innerHTML = `<span class="name">${d.name}</span><span class="sample">${d.sample}</span>`;
+    btn.addEventListener('click', () => {
+      currentDialect = d.key;
+      renderStamps();
+      updateLabels();
+      $('cDialectLabel').textContent = 'Loghat ' + d.name;
+      if ($('inputText').value.trim()) translate();
+    });
+    row.appendChild(btn);
+  });
+}
+
+function updateLabels() {
+  const dName = DIALECTS.find(d => d.key === currentDialect).name;
+  if (direction === 'toDialect') {
+    $('fromLabel').textContent = 'Bahasa Melayu';
+    $('toLabel').textContent = dName;
+  } else {
+    $('fromLabel').textContent = dName;
+    $('toLabel').textContent = 'Bahasa Melayu';
+  }
+}
+
+$('swapBtn').addEventListener('click', () => {
+  direction = direction === 'toDialect' ? 'toStandard' : 'toDialect';
+  $('swapBtn').classList.toggle('spin');
+  updateLabels();
+  if ($('inputText').value.trim()) translate();
+});
+
+$('translateBtn').addEventListener('click', translate);
+$('clearBtn').addEventListener('click', () => {
+  $('inputText').value = '';
+  $('outputBox').className = 'output empty';
+  $('outputBox').textContent = 'Hasil terjemahan akan muncul di sini.';
+});
+$('contributeBtn').addEventListener('click', contribute);
+$('inputText').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) translate();
+});
+
+renderStamps();
+updateLabels();
+$('cDialectLabel').textContent = 'Loghat ' + DIALECTS[0].name;
+initSupabase();
+</script>
+</body>
+</html>
